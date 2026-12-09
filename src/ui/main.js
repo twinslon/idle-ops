@@ -1,28 +1,36 @@
-import { GENERATORS, UPGRADES, REBOOT_MIN_RUN_EARNED, insightFromRun, insightMultiplier, createInitialState } from '../core/state.js';
+import {
+  GENERATORS, UPGRADES, REBOOT_MIN_RUN_EARNED,
+  insightFromRun, insightMultiplier, modelVersion, createInitialState,
+} from '../core/state.js';
 import { generatorCost, bulkCost, maxAffordable } from '../core/cost.js';
 import { advance, incomePerSecond, manualClick, clickValue, genMultiplier } from '../core/tick.js';
 import { buyGenerator, buyUpgrade, applyOffline, reboot } from '../core/actions.js';
 import { save, load } from '../core/save.js';
 import { formatNumber, formatDuration } from './format.js';
+import { ConsoleView } from './console.js';
+import { buildResponse, autoTask, seedFrom } from '../content/engine.js';
 
 // ── state bootstrap ──────────────────────────────────────────────────────────
 const state = load() ?? createInitialState();
 if (state.startedAt == null) state.startedAt = Date.now();
 
-// ── dom refs (must precede the offline-modal block below) ────────────────────
+// ── dom refs (before anything that can show a modal on load) ────────────────
 const $ = (id) => document.getElementById(id);
-const counterEl = $('cycles'), rateEl = $('rate'), clickValEl = $('clickVal');
-const compileBtn = $('compile'), shopEl = $('shop'), upgradesEl = $('upgrades');
-const rebootBtn = $('reboot'), insightBadge = $('insightBadge'), statsEl = $('stats');
+const counterEl = $('cycles'), rateEl = $('rate'), promptValEl = $('promptVal');
+const shopEl = $('shop'), upgradesEl = $('upgrades');
+const retrainBtn = $('retrain'), modelBadge = $('modelBadge'), statsEl = $('stats');
+const promptForm = $('promptForm'), promptInput = $('promptInput');
+const statusText = $('statusText');
+const consoleView = new ConsoleView($('transcript'));
 
-// Offline earnings for the time the tab was closed (50% rate, 12h cap — core).
+// Offline earnings: the agent kept shipping while the tab was closed.
 if (state.lastSavedAt != null) {
   const elapsed = Date.now() - state.lastSavedAt;
   const { gain } = applyOffline(state, elapsed);
   if (gain >= 1 && elapsed > 60_000) {
     showModal({
       title: 'Welcome back',
-      body: `Your fleet kept compiling for <b>${formatDuration(elapsed)}</b> at half speed:<br>
+      body: `The agent kept shipping for <b>${formatDuration(elapsed)}</b> at half speed:<br>
              <b class="gain">+${formatNumber(gain)} cycles</b>`,
       actions: [{ label: 'Nice', primary: true }],
     });
@@ -31,14 +39,31 @@ if (state.lastSavedAt != null) {
 
 let buyMode = 1; // 1 | 10 | 'max'
 
-// ── reveal rules (session toasts only for freshly crossed thresholds) ────────
+// ── prompt handling — the console IS the clicker ────────────────────────────
+promptForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  sendPrompt(promptInput.value);
+  promptInput.value = '';
+});
+
+$('quick').addEventListener('click', () => sendPrompt(autoTask(seedFrom(String(Date.now())))));
+
+function sendPrompt(text) {
+  const trimmed = String(text).trim();
+  const effective = trimmed || autoTask(seedFrom('auto' + Date.now()));
+  const seed = seedFrom(`${effective}|${state.clicks}|${Date.now() % 1e6}`);
+  const gained = clickValue(state);
+  manualClick(state); // income applies immediately; the show streams after
+  consoleView.push(effective, buildResponse(effective, formatNumber(gained), seed));
+  render();
+}
+
+// ── fleet rendering ─────────────────────────────────────────────────────────
 const revealed = (g) => state.totalEarned >= g.revealAt;
 const teased = (g) => state.totalEarned >= g.revealAt / 2;
 const seenReveals = new Set(GENERATORS.filter(revealed).map((g) => g.id));
 const upgradeVisible = (u) => state.upgrades[u.id] || u.cost <= state.totalEarned * 4 + 50;
 
-// Rebuild the shop/upgrade lists only when membership changes; per-frame
-// updates just tweak text/disabled on the existing buttons.
 let shopSignature = '', upgradeSignature = '';
 
 function buildShop() {
@@ -72,13 +97,12 @@ function refreshLists() {
   if (usig !== upgradeSignature) { upgradeSignature = usig; buildUpgrades(); }
 }
 
-// ── rendering ────────────────────────────────────────────────────────────────
 function render() {
   refreshLists();
 
   counterEl.textContent = formatNumber(state.cycles);
   rateEl.textContent = `${formatNumber(incomePerSecond(state))}/s`;
-  clickValEl.textContent = `+${formatNumber(clickValue(state))}`;
+  promptValEl.textContent = `+${formatNumber(clickValue(state))}`;
 
   for (const btn of shopEl.querySelectorAll('.buy')) {
     const gen = GENERATORS.find((g) => g.id === btn.dataset.id);
@@ -92,7 +116,7 @@ function render() {
     btn.classList.remove('locked');
     const n = buyMode === 'max' ? Math.max(maxAffordable(gen, owned, state.cycles), 1) : buyMode;
     const price = bulkCost(gen, owned, n);
-    btn.innerHTML = `${gen.name} ×${n} · ${formatNumber(Math.ceil(price))} cycles
+    btn.innerHTML = `${gen.name} ×${n} · ${formatNumber(Math.ceil(price))}
       <small>owned ${owned} · +${formatNumber(gen.baseRate * genMultiplier(state, gen.id))}/s each</small>`;
     btn.disabled = state.cycles < (buyMode === 'max' ? generatorCost(gen, owned) : price);
   }
@@ -110,28 +134,15 @@ function render() {
     }
   }
 
-  // prestige
   const gain = insightFromRun(state.runEarned);
-  rebootBtn.hidden = state.runEarned < REBOOT_MIN_RUN_EARNED;
-  rebootBtn.textContent = `⟳ Reboot for +${gain} 🧠`;
-  insightBadge.hidden = state.insight < 1;
-  insightBadge.textContent = `🧠 ${state.insight} · ×${insightMultiplier(state.insight).toFixed(2)}`;
+  retrainBtn.hidden = state.runEarned < REBOOT_MIN_RUN_EARNED;
+  retrainBtn.textContent = `⟳ Retrain (+${gain} tok)`;
+  modelBadge.textContent = `${modelVersion(state.reboots)}${state.insight ? ` · ×${insightMultiplier(state.insight).toFixed(2)}` : ''}`;
 
-  statsEl.textContent = `${formatNumber(state.clicks)} compiles · ${state.reboots} reboots`;
+  statsEl.textContent = `${formatNumber(state.clicks)} prompts · ${state.reboots} retrains`;
 }
 
-// ── interactions ─────────────────────────────────────────────────────────────
-compileBtn.addEventListener('click', () => {
-  manualClick(state);
-  const pop = document.createElement('span');
-  pop.className = 'pop';
-  pop.style.left = `${40 + Math.random() * 20}%`;
-  pop.textContent = `+${formatNumber(clickValue(state))}`;
-  compileBtn.parentElement.appendChild(pop);
-  pop.addEventListener('animationend', () => pop.remove());
-  render();
-});
-
+// ── fleet interactions ───────────────────────────────────────────────────────
 shopEl.addEventListener('click', (e) => {
   const btn = e.target.closest('.buy');
   if (!btn || btn.disabled) return;
@@ -155,20 +166,21 @@ document.querySelector('.buymode').addEventListener('click', (e) => {
   render();
 });
 
-rebootBtn.addEventListener('click', () => {
+retrainBtn.addEventListener('click', () => {
   const gain = insightFromRun(state.runEarned);
+  const next = modelVersion(state.reboots + 1);
   showModal({
-    title: 'Reboot the fleet?',
-    body: `Wipe this run — cycles, generators, upgrades — and convert it into
-           <b>+${gain} insight</b> (permanent <b>+${(gain * 5)}%</b> to everything).
-           Lifetime stats are kept.`,
+    title: 'Retrain the model?',
+    body: `Wipe this run — cycles, fleet, upgrades — and convert it into
+           <b>+${gain} training tokens</b> (permanent <b>+${gain * 5}%</b> to everything).
+           The agent becomes <b>${next}</b>. Lifetime stats are kept.`,
     actions: [
       { label: 'Cancel' },
       {
-        label: 'Reboot', primary: true,
+        label: 'Retrain', primary: true,
         action: () => {
           reboot(state);
-          toast(`Reboot complete — +${gain} 🧠 insight`);
+          toast(`model retrained → ${modelVersion(state.reboots)} (+${gain} tok)`);
           render();
         },
       },
@@ -176,6 +188,7 @@ rebootBtn.addEventListener('click', () => {
   });
 });
 
+// ── toasts / modal ───────────────────────────────────────────────────────────
 function toast(html) {
   const el = document.createElement('div');
   el.className = 'toast';
@@ -211,11 +224,10 @@ function frame(now) {
   last = now;
   while (acc >= STEP) { advance(state, STEP); acc -= STEP; }
 
-  // reveal toasts for newly crossed thresholds
   for (const gen of GENERATORS) {
     if (revealed(gen) && !seenReveals.has(gen.id)) {
       seenReveals.add(gen.id);
-      toast(`<b>${gen.name}</b> unlocked`);
+      toast(`fleet expanded — <b>${gen.name}</b> available`);
     }
   }
 
@@ -223,9 +235,18 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+// boot banner in the console
+consoleView.system([
+  { type: 'tool', cmd: 'opsctl --connect', lines: [
+    `ops-agent connected · ${modelVersion(state.reboots)} · ${formatNumber(state.clicks)} prompts so far`,
+    'awaiting instructions. it will deploy anything. try typing nonsense.',
+  ], ok: true },
+]);
+
 refreshLists();
 render();
 requestAnimationFrame(frame);
+promptInput.focus();
 
 setInterval(() => { state.lastSavedAt = Date.now(); save(state); }, 5000);
 addEventListener('beforeunload', () => { state.lastSavedAt = Date.now(); save(state); });

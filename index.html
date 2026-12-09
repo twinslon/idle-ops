@@ -4,41 +4,50 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="Idle Ops — an incremental game about compiling cycles forever.">
+<meta name="description" content="Idle Ops — an autonomous DevOps agent that deploys whatever you type. To production. Always.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f1115'/%3E%3Cpath d='M17.5 4 8 18h6.5L14 28l9.5-14H17z' fill='%235fc9a8'/%3E%3C/svg%3E">
-<title>Idle Ops</title>
+<title>Idle Ops — the agent ships</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
   <header>
-    <h1>Idle Ops <span class="v" id="insightBadge" hidden></span></h1>
-    <p class="rate"><span id="cycles">0</span> cycles · <span id="rate">0/s</span></p>
-    <button id="reboot" type="button" hidden></button>
+    <h1>Idle Ops</h1>
+    <span class="v" id="modelBadge"></span>
+    <button id="retrain" type="button" hidden></button>
+    <p class="rate"><span id="cycles">0</span> cycles · <span id="rate">0/s</span> · <span id="promptVal">+1</span>/prompt</p>
   </header>
 
-  <div class="clicker-wrap">
-    <button id="compile" type="button">⚡ compile <small id="clickVal">+1</small></button>
+  <div class="grid">
+    <section class="console-card" aria-label="Agent console">
+      <div class="console-head">
+        <span class="dot"></span> Senior DevOps Engineer (AI) — <span id="statusText">connected</span>
+        <small>· click console to fast-forward</small>
+      </div>
+      <div id="transcript" class="transcript" aria-live="polite"></div>
+      <form id="promptForm" class="promptrow">
+        <span class="ps1">ops&gt;</span>
+        <input id="promptInput" type="text" autocomplete="off" spellcheck="false"
+               placeholder="type anything — the agent will deploy it" aria-label="prompt">
+        <button type="submit" id="send">send</button>
+        <button type="button" id="quick" title="send a random task">⚡</button>
+      </form>
+    </section>
+
+    <section class="fleet" aria-label="Fleet">
+      <div class="buymode" role="group" aria-label="Buy amount">
+        <button type="button" data-mode="1" class="on">×1</button>
+        <button type="button" data-mode="10">×10</button>
+        <button type="button" data-mode="max">MAX</button>
+      </div>
+      <h2>fleet</h2>
+      <div id="shop"></div>
+      <h2>upgrades</h2>
+      <div id="upgrades"></div>
+      <p class="hint">Autosaves every 5 s · the agent ships at half speed while you're away (12 h cap)</p>
+      <p class="hint" id="stats"></p>
+    </section>
   </div>
-
-  <div class="buymode" role="group" aria-label="Buy amount">
-    <button type="button" data-mode="1" class="on">×1</button>
-    <button type="button" data-mode="10">×10</button>
-    <button type="button" data-mode="max">MAX</button>
-  </div>
-
-  <section aria-label="Generators">
-    <h2>Generators</h2>
-    <div id="shop"></div>
-  </section>
-
-  <section aria-label="Upgrades">
-    <h2>Upgrades</h2>
-    <div id="upgrades"></div>
-  </section>
-
-  <p class="hint">Autosaves every 5 s · offline production runs at half speed, up to 12 h ·
-    <span id="stats"></span></p>
 </main>
 
 <div id="toasts" aria-live="polite"></div>
