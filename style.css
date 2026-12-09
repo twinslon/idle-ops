@@ -115,6 +115,9 @@ body { margin: 0; background: var(--bg); color: var(--fg);
 
 .overlay { position: fixed; inset: 0; background: rgba(8, 10, 14, .72);
   display: grid; place-items: center; z-index: 50; padding: 1rem; }
+/* the `hidden` attribute loses to `.overlay { display: grid }` in the cascade —
+   force it back, or the empty modal scrim covers the page on every load */
+.overlay[hidden] { display: none !important; }
 .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
   padding: 1.4rem 1.5rem; max-width: 26rem; width: 100%; }
 .modal h3 { margin: 0 0 .6rem; font-size: 1.05rem; }
