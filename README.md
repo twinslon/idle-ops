@@ -62,8 +62,12 @@ brand, GitHub identity, and clip handles should all be the same brand).
 ## Roadmap
 
 - [x] Phase 0: loop scaffold — tests + Pages deploy + walking skeleton
-- [ ] Phase 1: make it a *game* — progression curve, first "one more upgrade" loop,
-      offline progress, one absurd shareable moment → validate with strangers
+- [x] Phase 1: game mechanics — 5 generators with reveal gating, 7 one-time
+      upgrades, buy modes (×1/×10/MAX), offline progress (50% rate, 12 h cap,
+      welcome-back modal), prestige ("Reboot" → Insight, +5% each, permanent),
+      save v2 with v1 migration, toasts, click feedback
+- [ ] Phase 1b: validation pass — play it, tune `state.js` curve so the first
+      "one more upgrade" lands within 60 s; add the one absurd shareable moment
 - [ ] Phase 1 gate: strangers replay it voluntarily? If no → iterate or cut
 - [ ] Phase 2: Godot production build (core ports, UI rebuilt), Android export + CI
 - [ ] Phase 3: Play launch runway (12-tester closed test → soft launch → launch)

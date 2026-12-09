@@ -4,21 +4,48 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
+<meta name="description" content="Idle Ops — an incremental game about compiling cycles forever.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f1115'/%3E%3Cpath d='M17.5 4 8 18h6.5L14 28l9.5-14H17z' fill='%235fc9a8'/%3E%3C/svg%3E">
 <title>Idle Ops</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-  <h1>Idle Ops <span class="v">skeleton</span></h1>
-  <p class="rate"><span id="cycles">0</span> cycles · <span id="rate">0/s</span></p>
+  <header>
+    <h1>Idle Ops <span class="v" id="insightBadge" hidden></span></h1>
+    <p class="rate"><span id="cycles">0</span> cycles · <span id="rate">0/s</span></p>
+    <button id="reboot" type="button" hidden></button>
+  </header>
 
-  <button id="compile" type="button">⚡ compile</button>
+  <div class="clicker-wrap">
+    <button id="compile" type="button">⚡ compile <small id="clickVal">+1</small></button>
+  </div>
 
-  <section id="shop" aria-label="Buy generators"></section>
+  <div class="buymode" role="group" aria-label="Buy amount">
+    <button type="button" data-mode="1" class="on">×1</button>
+    <button type="button" data-mode="10">×10</button>
+    <button type="button" data-mode="max">MAX</button>
+  </div>
 
-  <p class="hint">Autosaves every 5 s. Phase-1 walking skeleton — the loop matters, not the game yet.</p>
+  <section aria-label="Generators">
+    <h2>Generators</h2>
+    <div id="shop"></div>
+  </section>
+
+  <section aria-label="Upgrades">
+    <h2>Upgrades</h2>
+    <div id="upgrades"></div>
+  </section>
+
+  <p class="hint">Autosaves every 5 s · offline production runs at half speed, up to 12 h ·
+    <span id="stats"></span></p>
 </main>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="overlay" class="overlay" hidden>
+  <div id="modal" class="modal" role="dialog" aria-modal="true"></div>
+</div>
+
 <script type="module" src="src/ui/main.js"></script>
 </body>
 </html>

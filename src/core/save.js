@@ -6,12 +6,28 @@ export function serialize(state) {
   return JSON.stringify(state);
 }
 
+// Migrate old save shapes forward. v1 (phase-0 skeleton) lacked upgrades,
+// insight and per-run tracking.
+function migrateV1(state) {
+  return {
+    ...state,
+    version: 2,
+    runEarned: state.totalEarned ?? 0,
+    upgrades: {},
+    insight: 0,
+    reboots: 0,
+    lastSavedAt: null,
+  };
+}
+
 export function deserialize(json) {
-  const state = JSON.parse(json);
+  let state = JSON.parse(json);
+  if (state.version === 1) state = migrateV1(state);
   if (state.version !== SAVE_VERSION) {
     throw new Error(`unsupported save version: ${state.version}`);
   }
   state.owned ??= {};
+  state.upgrades ??= {};
   return state;
 }
 

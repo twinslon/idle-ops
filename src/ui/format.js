@@ -11,3 +11,15 @@ export function formatNumber(n) {
   const decimals = n < 10 ? 2 : n < 100 ? 1 : 0;
   return `${n.toFixed(decimals)}${UNITS[u]}`;
 }
+
+// "2h 13m", "4d 3h", "45s" — for the offline welcome-back modal.
+export function formatDuration(ms) {
+  const s = Math.floor(ms / 1000);
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ${s % 60}s`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ${m % 60}m`;
+  const d = Math.floor(h / 24);
+  return `${d}d ${h % 24}h`;
+}
