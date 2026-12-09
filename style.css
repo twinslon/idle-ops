@@ -1,7 +1,7 @@
 :root {
-  --bg: #0f1115; --panel: #171a21; --panel2: #0b0d10; --fg: #d8dee9; --muted: #7b8494;
-  --accent: #5fc9a8; --accent-dim: #2e6b57; --border: #2a2f3a;
-  --insight: #8ab4f8; --fail: #e57373; --amber: #d8b46a;
+  --bg: #171b24; --panel: #212836; --panel2: #161a24; --fg: #e8edf4; --muted: #9aa5b8;
+  --accent: #74dcb8; --accent-dim: #3a8069; --border: #3a4252;
+  --insight: #9cbffa; --fail: #ef8f8f; --amber: #e8c884;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 * { box-sizing: border-box; }
@@ -33,7 +33,7 @@ h1 { font-size: 1.3rem; margin: 0; letter-spacing: .02em; }
 @keyframes pulse { 50% { opacity: .4; } }
 
 .transcript { padding: .8rem .9rem; overflow-y: auto; max-height: 58vh;
-  font-family: var(--mono); font-size: .82rem; line-height: 1.5; }
+  font-family: var(--mono); font-size: .86rem; line-height: 1.55; }
 .transcript > * { margin: .35rem 0; }
 
 .u { color: var(--fg); }
@@ -67,7 +67,7 @@ h1 { font-size: 1.3rem; margin: 0; letter-spacing: .02em; }
 .fleet h2:first-of-type { margin-top: .2rem; }
 
 .buymode { display: inline-flex; gap: .3rem; margin-bottom: .2rem; }
-.buymode button { font: var(--mono) .75rem; font-size: .75rem; padding: .2rem .6rem; border-radius: 999px;
+.buymode button { font-family: var(--mono); font-size: .78rem; padding: .22rem .65rem; border-radius: 999px;
   border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; }
 .buymode button.on { border-color: var(--accent); color: var(--accent); }
 
