@@ -81,7 +81,7 @@ export class ConsoleView {
     const el = this.#add('div', 'u');
     const p = document.createElement('span');
     p.className = 'ps1';
-    p.textContent = 'ops> ';
+    p.textContent = '❯ ';
     el.appendChild(p);
     el.appendChild(document.createTextNode(text));
   }

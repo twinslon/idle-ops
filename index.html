@@ -2,59 +2,69 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="Idle Ops — an autonomous DevOps agent that deploys whatever you type. To production. Always.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f1115'/%3E%3Cpath d='M17.5 4 8 18h6.5L14 28l9.5-14H17z' fill='%235fc9a8'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a1f29'/%3E%3Cpath d='M17.5 4 8 18h6.5L14 28l9.5-14H17z' fill='%2374dcb8'/%3E%3C/svg%3E">
 <title>Idle Ops — the agent ships</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=opsctl3">
 </head>
 <body>
-<main>
-  <header>
-    <h1>Idle Ops</h1>
-    <span class="v" id="modelBadge"></span>
+<div class="app">
+
+  <header class="statusbar">
+    <span class="brand">⚡ <span id="modelBadge">ops-agent-v0.1</span></span>
+    <span class="res">
+      <b id="cycles">0</b> cycles · <span id="rate">0/s</span> · <span id="promptVal">+1</span>/prompt
+    </span>
     <button id="retrain" type="button" hidden></button>
-    <p class="rate"><span id="cycles">0</span> cycles · <span id="rate">0/s</span> · <span id="promptVal">+1</span>/prompt</p>
   </header>
 
-  <div class="grid">
-    <section class="console-card" aria-label="Agent console">
-      <div class="console-head">
-        <span class="dot"></span> Senior DevOps Engineer (AI) — <span id="statusText">connected</span>
-        <small>· click console to fast-forward</small>
-      </div>
-      <div id="transcript" class="transcript" aria-live="polite"></div>
-      <form id="promptForm" class="promptrow">
-        <span class="ps1">ops&gt;</span>
-        <input id="promptInput" type="text" autocomplete="off" spellcheck="false"
-               placeholder="type anything — the agent will deploy it" aria-label="prompt">
-        <button type="submit" id="send">send</button>
-        <button type="button" id="quick" title="send a random task">⚡</button>
-      </form>
-    </section>
+  <div id="transcript" class="transcript" aria-live="polite"></div>
 
-    <section class="fleet" aria-label="Fleet">
-      <div class="buymode" role="group" aria-label="Buy amount">
-        <button type="button" data-mode="1" class="on">×1</button>
-        <button type="button" data-mode="10">×10</button>
-        <button type="button" data-mode="max">MAX</button>
-      </div>
-      <h2>fleet</h2>
-      <div id="shop"></div>
-      <h2>upgrades</h2>
-      <div id="upgrades"></div>
-      <p class="hint">Autosaves every 5 s · the agent ships at half speed while you're away (12 h cap)</p>
-      <p class="hint" id="stats"></p>
-    </section>
+  <form id="promptForm" class="inputzone">
+    <div class="inputbox">
+      <span class="ps1">❯</span>
+      <input id="promptInput" type="text" autocomplete="off" autocapitalize="off"
+             spellcheck="false" placeholder="type anything — the agent will deploy it"
+             aria-label="prompt">
+      <button type="button" id="quick" title="send a random task">⚡</button>
+    </div>
+    <div class="footer">
+      <span>⏎ send</span>
+      <button type="button" class="pill" data-cmd="help">/help</button>
+      <button type="button" class="pill" data-cmd="fleet">fleet ▸</button>
+      <span class="grow"></span>
+      <span id="statusText">connected</span>
+    </div>
+  </form>
+
+</div>
+
+<aside id="drawer" class="drawer" aria-label="Fleet">
+  <div class="drawer-head">
+    <h2>fleet</h2>
+    <button type="button" id="drawerClose" aria-label="close">✕</button>
   </div>
-</main>
+  <div class="buymode" role="group" aria-label="Buy amount">
+    <button type="button" data-mode="1" class="on">×1</button>
+    <button type="button" data-mode="10">×10</button>
+    <button type="button" data-mode="max">MAX</button>
+  </div>
+  <h3>generators</h3>
+  <div id="shop"></div>
+  <h3>upgrades</h3>
+  <div id="upgrades"></div>
+  <p class="hint">autosaves every 5 s · agent ships at half speed while away (12 h cap)</p>
+  <p class="hint" id="stats"></p>
+</aside>
+<div id="scrim" class="scrim" hidden></div>
 
 <div id="toasts" aria-live="polite"></div>
 <div id="overlay" class="overlay" hidden>
   <div id="modal" class="modal" role="dialog" aria-modal="true"></div>
 </div>
 
-<script type="module" src="src/ui/main.js"></script>
+<script type="module" src="src/ui/main.js?v=opsctl3"></script>
 </body>
 </html>

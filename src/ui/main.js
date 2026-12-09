@@ -9,6 +9,7 @@ import { save, load } from '../core/save.js';
 import { formatNumber, formatDuration } from './format.js';
 import { ConsoleView } from './console.js';
 import { buildResponse, autoTask, seedFrom } from '../content/engine.js';
+import { parseCommand } from './commands.js';
 
 // ── state bootstrap ──────────────────────────────────────────────────────────
 const state = load() ?? createInitialState();
@@ -20,8 +21,8 @@ const counterEl = $('cycles'), rateEl = $('rate'), promptValEl = $('promptVal');
 const shopEl = $('shop'), upgradesEl = $('upgrades');
 const retrainBtn = $('retrain'), modelBadge = $('modelBadge'), statsEl = $('stats');
 const promptForm = $('promptForm'), promptInput = $('promptInput');
-const statusText = $('statusText');
 const consoleView = new ConsoleView($('transcript'));
+const drawer = $('drawer'), scrim = $('scrim');
 
 // Offline earnings: the agent kept shipping while the tab was closed.
 if (state.lastSavedAt != null) {
@@ -39,6 +40,45 @@ if (state.lastSavedAt != null) {
 
 let buyMode = 1; // 1 | 10 | 'max'
 
+// ── drawer ───────────────────────────────────────────────────────────────────
+function openDrawer() { drawer.classList.add('open'); scrim.hidden = false; }
+function closeDrawer() { drawer.classList.remove('open'); scrim.hidden = true; promptInput.focus(); }
+$('drawerClose').addEventListener('click', closeDrawer);
+scrim.addEventListener('click', closeDrawer);
+document.querySelector('.footer .pill[data-cmd="fleet"]').addEventListener('click', openDrawer);
+
+// ── commands ─────────────────────────────────────────────────────────────────
+const HELP = [
+  '/help — this list        /fleet — open the fleet panel',
+  '/stats — run stats       /retrain — prestige (reset for tokens)',
+  '/clear — wipe console    anything else — the agent deploys it',
+];
+function runCommand({ cmd }) {
+  switch (cmd) {
+    case 'help':
+      consoleView.system([{ type: 'tool', cmd: 'help', lines: HELP, ok: true }]);
+      return;
+    case 'fleet':
+    case 'upgrades':
+      openDrawer();
+      return;
+    case 'stats':
+      consoleView.system([{ type: 'tool', cmd: 'stats', lines: [
+        `prompts: ${state.clicks}   retrains: ${state.reboots}   tokens: ${state.insight}`,
+        `lifetime cycles: ${formatNumber(state.totalEarned)}   this run: ${formatNumber(state.runEarned)}`,
+      ], ok: true }]);
+      return;
+    case 'retrain':
+      retrainBtn.hidden ? consoleView.system([{ type: 'thinking', text: 'Not enough run earnings to retrain yet. The agent keeps shipping.' }]) : retrainBtn.click();
+      return;
+    case 'clear':
+      $('transcript').replaceChildren();
+      return;
+    default:
+      consoleView.system([{ type: 'tool', cmd: cmd, lines: [`unknown command: /${cmd} — try /help`], ok: false }]);
+  }
+}
+
 // ── prompt handling — the console IS the clicker ────────────────────────────
 promptForm.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -46,10 +86,16 @@ promptForm.addEventListener('submit', (e) => {
   promptInput.value = '';
 });
 
-$('quick').addEventListener('click', () => sendPrompt(autoTask(seedFrom(String(Date.now())))));
+$('quick').addEventListener('click', () => sendPrompt(autoTask(seedFrom('auto' + Date.now()))));
 
 function sendPrompt(text) {
   const trimmed = String(text).trim();
+  const command = parseCommand(trimmed);
+  if (command) {
+    consoleView.push(trimmed, [{ type: 'result', ok: true, text: '· ok' }]); // echo
+    runCommand(command);
+    return;
+  }
   const effective = trimmed || autoTask(seedFrom('auto' + Date.now()));
   const seed = seedFrom(`${effective}|${state.clicks}|${Date.now() % 1e6}`);
   const gained = clickValue(state);
@@ -239,7 +285,7 @@ function frame(now) {
 consoleView.system([
   { type: 'tool', cmd: 'opsctl --connect', lines: [
     `ops-agent connected · ${modelVersion(state.reboots)} · ${formatNumber(state.clicks)} prompts so far`,
-    'awaiting instructions. it will deploy anything. try typing nonsense.',
+    'type anything — it will be deployed. /help for commands.',
   ], ok: true },
 ]);
 
