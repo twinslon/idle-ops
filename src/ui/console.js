@@ -12,11 +12,19 @@ export class ConsoleView {
     this.queue = [];
     this.busy = false;
     this.skip = false;
+    this.following = true; // user is at the bottom → keep pinning
     this.el.addEventListener('click', () => { this.skip = true; }); // click = fast-forward
+    // The user's scroll position is the only authority on "following".
+    // Our own pin-to-bottom lands at gap 0 and keeps following = true.
+    this.el.addEventListener('scroll', () => {
+      this.following = this.el.scrollHeight - this.el.scrollTop - this.el.clientHeight < 80;
+    });
   }
 
   push(text, blocks) {
     this.#userLine(text);
+    this.following = true; // a fresh prompt always jumps to the reply
+    this.#scroll(true);
     this.queue.push(blocks);
     this.#drain();
   }
@@ -30,9 +38,17 @@ export class ConsoleView {
   #drain = async () => {
     if (this.busy) return;
     this.busy = true;
-    while (this.queue.length) {
-      this.skip = false;
-      await this.#play(this.queue.shift());
+    // follower: while a response plays, keep pinning to the bottom (unless the
+    // user scrolled up to read — the scroll listener clears `following`)
+    const follower = setInterval(() => this.#scroll(), 150);
+    try {
+      while (this.queue.length) {
+        this.skip = false;
+        await this.#play(this.queue.shift());
+        this.#scroll(); // catch the tail of a finished response
+      }
+    } finally {
+      clearInterval(follower);
     }
     this.busy = false;
   };
@@ -60,12 +76,10 @@ export class ConsoleView {
     });
   }
 
-  #scroll() {
-    const parent = this.el.parentElement;
-    // follow the stream unless the user scrolled up to read
-    if (parent.scrollHeight - parent.scrollTop - parent.clientHeight < 120) {
-      parent.scrollTop = parent.scrollHeight;
-    }
+  // Pin to bottom when following (or forced). Flag is maintained by the
+  // scroll listener; measurement here would race against streaming appends.
+  #scroll(force = false) {
+    if (force || this.following) this.el.scrollTop = this.el.scrollHeight;
   }
 
   #add(tag, cls) {
@@ -104,6 +118,7 @@ export class ConsoleView {
           await this.#wait(this.skip ? 0 : 90);
           li.textContent = li.textContent.replace('◻', '✓');
           li.classList.add('done');
+          this.#scroll();
         }
       } else if (b.type === 'tool') {
         const wrap = this.#add('div', 'tool');
