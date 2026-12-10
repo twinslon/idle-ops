@@ -20,44 +20,49 @@
     <button id="retrain" type="button" hidden></button>
   </header>
 
-  <div id="transcript" class="transcript" aria-live="polite"></div>
+  <div class="main">
+    <div class="term">
+      <div id="transcript" class="transcript" aria-live="polite"></div>
 
-  <form id="promptForm" class="inputzone">
-    <div class="inputbox">
-      <span class="ps1">❯</span>
-      <input id="promptInput" type="text" autocomplete="off" autocapitalize="off"
-             spellcheck="false" placeholder="type anything — the agent will deploy it"
-             aria-label="prompt">
-      <button type="button" id="quick" title="send a random task">⚡</button>
+      <form id="promptForm" class="inputzone">
+        <div class="inputbox">
+          <span class="ps1">❯</span>
+          <input id="promptInput" type="text" autocomplete="off" autocapitalize="off"
+                 spellcheck="false" placeholder="type anything — the agent will deploy it"
+                 aria-label="prompt">
+          <button type="button" id="quick" title="send a random task">⚡</button>
+        </div>
+        <div class="footer">
+          <span>⏎ send</span>
+          <button type="button" class="pill" data-cmd="help">/help</button>
+          <button type="button" class="pill" data-cmd="fleet">fleet ▸</button>
+          <span class="grow"></span>
+          <span id="statusText">connected</span>
+        </div>
+      </form>
     </div>
-    <div class="footer">
-      <span>⏎ send</span>
-      <button type="button" class="pill" data-cmd="help">/help</button>
-      <button type="button" class="pill" data-cmd="fleet">fleet ▸</button>
-      <span class="grow"></span>
-      <span id="statusText">connected</span>
-    </div>
-  </form>
+
+    <aside id="drawer" class="drawer" aria-label="Fleet">
+      <div class="drawer-head">
+        <h2>fleet</h2>
+        <button type="button" id="drawerClose" aria-label="close">✕</button>
+      </div>
+      <div class="buymode" role="group" aria-label="Buy amount">
+        <button type="button" data-mode="1" class="on">×1</button>
+        <button type="button" data-mode="10">×10</button>
+        <button type="button" data-mode="max">MAX</button>
+      </div>
+      <h3>generators</h3>
+      <div id="shop"></div>
+      <h3>upgrades</h3>
+      <div id="upgrades"></div>
+      <p class="hint">autosaves every 5 s · agent ships at half speed while away (12 h cap)</p>
+      <p class="hint" id="stats"></p>
+    </aside>
+  </div>
 
 </div>
 
-<aside id="drawer" class="drawer" aria-label="Fleet">
-  <div class="drawer-head">
-    <h2>fleet</h2>
-    <button type="button" id="drawerClose" aria-label="close">✕</button>
-  </div>
-  <div class="buymode" role="group" aria-label="Buy amount">
-    <button type="button" data-mode="1" class="on">×1</button>
-    <button type="button" data-mode="10">×10</button>
-    <button type="button" data-mode="max">MAX</button>
-  </div>
-  <h3>generators</h3>
-  <div id="shop"></div>
-  <h3>upgrades</h3>
-  <div id="upgrades"></div>
-  <p class="hint">autosaves every 5 s · agent ships at half speed while away (12 h cap)</p>
-  <p class="hint" id="stats"></p>
-</aside>
 <div id="scrim" class="scrim" hidden></div>
 
 <div id="toasts" aria-live="polite"></div>

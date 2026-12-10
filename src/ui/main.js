@@ -143,6 +143,12 @@ function refreshLists() {
   if (usig !== upgradeSignature) { upgradeSignature = usig; buildUpgrades(); }
 }
 
+// Per-frame renders must never churn innerHTML: replacing a button's children
+// between mousedown and mouseup eats the click. Update only when changed.
+function setBtnHtml(btn, html) {
+  if (btn.dataset.sig !== html) { btn.dataset.sig = html; btn.innerHTML = html; }
+}
+
 function render() {
   refreshLists();
 
@@ -156,14 +162,14 @@ function render() {
     if (!revealed(gen)) {
       btn.classList.add('locked');
       btn.disabled = true;
-      btn.innerHTML = `???<small>unlocks at ${formatNumber(gen.revealAt)} lifetime cycles</small>`;
+      setBtnHtml(btn, `???<small>unlocks at ${formatNumber(gen.revealAt)} lifetime cycles</small>`);
       continue;
     }
     btn.classList.remove('locked');
     const n = buyMode === 'max' ? Math.max(maxAffordable(gen, owned, state.cycles), 1) : buyMode;
     const price = bulkCost(gen, owned, n);
-    btn.innerHTML = `${gen.name} ×${n} · ${formatNumber(Math.ceil(price))}
-      <small>owned ${owned} · +${formatNumber(gen.baseRate * genMultiplier(state, gen.id))}/s each</small>`;
+    setBtnHtml(btn, `${gen.name} ×${n} · ${formatNumber(Math.ceil(price))}
+      <small>owned ${owned} · +${formatNumber(gen.baseRate * genMultiplier(state, gen.id))}/s each</small>`);
     btn.disabled = state.cycles < (buyMode === 'max' ? generatorCost(gen, owned) : price);
   }
 
@@ -172,11 +178,11 @@ function render() {
     if (state.upgrades[u.id]) {
       btn.classList.add('owned');
       btn.disabled = true;
-      btn.innerHTML = `${u.name} ✓<small>${u.effect}</small>`;
+      setBtnHtml(btn, `${u.name} ✓<small>${u.effect}</small>`);
     } else {
       btn.classList.remove('owned');
       btn.disabled = state.cycles < u.cost;
-      btn.innerHTML = `${u.name} · ${formatNumber(u.cost)}<small>${u.effect}</small>`;
+      setBtnHtml(btn, `${u.name} · ${formatNumber(u.cost)}<small>${u.effect}</small>`);
     }
   }
 
