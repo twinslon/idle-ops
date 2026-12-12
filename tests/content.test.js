@@ -96,7 +96,7 @@ test('buildResponse: incidents add a failing tool then recovery', () => {
     const blocks = buildResponse('deploy the thing', '5', seed);
     const hasFail = blocks.some((b) => b.type === 'tool' && b.ok === false);
     if (hasFail) {
-      assert.ok(blocks.at(-1).text.includes('incident'));
+      assert.ok(/incident|remediation/.test(blocks.at(-1).text), `result line lacks incident marker: ${blocks.at(-1).text}`);
       return;
     }
   }
@@ -116,4 +116,90 @@ test('highlight: yaml keys and comments get classes', () => {
   const out = highlight('# a comment\nreplicas: 3', 'yaml');
   assert.ok(out.includes('tok-comment'));
   assert.ok(out.includes('tok-key'));
+});
+
+// ── variety pack (2026-12-12) ────────────────────────────────────────────────
+
+test('variety: interpretations differ across seeds (pool actually varies)', () => {
+  const seen = new Set();
+  // a longer, shape-neutral phrase so we fall through to the generic pool
+  for (let seed = 0; seed < 300; seed++) {
+    const b = buildResponse('we should probably ship the thing with more yaml', '5', seed);
+    seen.add(b[0].text);
+  }
+  assert.ok(seen.size >= 8, `expected ≥8 distinct first-lines, got ${seen.size}`);
+});
+
+test('variety: prompt-aware interpretation — SHOUTING reads as urgency', () => {
+  const b = buildResponse('WHY IS PROD DOWN', '5', 42);
+  assert.ok(b[0].text.includes('shouting') || b[0].text.includes('urgent') || b[0].text.includes('Urgency'));
+});
+
+test('variety: prompt-aware interpretation — politeness confuses the agent', () => {
+  const b = buildResponse('could you please deploy redis', '5', 42);
+  assert.ok(b[0].text.includes('feelings') || b[0].text.includes('Politeness'));
+});
+
+test('variety: prompt-aware interpretation — one word is the strongest spec', () => {
+  const b = buildResponse('potato', '5', 42);
+  assert.ok(b[0].text.includes('One word'));
+});
+
+test('variety: new scenario routing — monitoring', () => {
+  const b = buildResponse('we need more dashboards and alerts', '5', 7);
+  const json = JSON.stringify(b);
+  assert.ok(json.includes('PrometheusRule') || json.includes('prometheus'));
+});
+
+test('variety: new scenario routing — secrets', () => {
+  const b = buildResponse('rotate the credentials please', '5', 7);
+  assert.ok(JSON.stringify(b).includes('rotate-secrets') || JSON.stringify(b).includes('secret'));
+});
+
+test('variety: new scenario routing — migration', () => {
+  // "off X" phrasing avoids the chart keyword that routes to helm first
+  const b = buildResponse('we are migrating away from the legacy database tonight', '5', 7);
+  assert.ok(JSON.stringify(b).includes('db-migrate'));
+});
+
+test('variety: new scenario routing — cloud bill', () => {
+  const b = buildResponse('audit the cloud bill, it is expensive', '5', 7);
+  assert.ok(JSON.stringify(b).includes('cloudbill') || JSON.stringify(b).includes('CostPolicy'));
+});
+
+test('variety: incident types are varied, not always CrashLoopBackOff', () => {
+  const seen = new Set();
+  const TYPES = /CrashLoopBackOff|OOMKilled|ImagePullBackOff|CreateContainerConfigError/;
+  for (let seed = 0; seed < 500; seed++) {
+    const b = buildResponse('we should probably ship the thing with more yaml', '5', seed);
+    // incidents surface as the broken row in `kubectl get pods` OR the rollout failure
+    const json = JSON.stringify(b);
+    const m = json.match(TYPES);
+    if (m) seen.add(m[0]);
+    const fail = b.find((x) => x.type === 'tool' && x.ok === false);
+    if (fail) {
+      const fm = fail.lines.join(' ').match(TYPES);
+      if (fm) seen.add(fm[0]);
+    }
+  }
+  assert.ok(seen.size >= 4, `expected ≥4 distinct incident types, saw ${[...seen].join(', ')}`);
+});
+
+test('variety: region jokes appear sometimes', () => {
+  let found = 0;
+  for (let seed = 0; seed < 100; seed++) {
+    const b = buildResponse('terraform it', '5', seed);
+    if (JSON.stringify(b).includes('(the region where incidents are born)')) found++;
+  }
+  assert.ok(found > 0);
+});
+
+test('variety: plan styles rotate', () => {
+  const seen = new Set();
+  for (let seed = 0; seed < 60; seed++) {
+    const b = buildResponse('deploy stuff', '5', seed);
+    const plan = b.find((x) => x.type === 'plan');
+    seen.add(plan.items[plan.items.length - 1]); // closing lines differ per plan template
+  }
+  assert.ok(seen.size >= 3, `expected ≥3 distinct plan closers, got ${seen.size}`);
 });

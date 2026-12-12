@@ -1,6 +1,9 @@
 // The joke engine: turn ANY user input into a plausible autonomous-DevOps-agent
-// response. Pure functions — no DOM, no randomness without a seed — so it is
-// unit-testable and deterministic per (input, seed).
+// response. Pure functions — no DOM; randomness only via the injected seed, so
+// every response is deterministic per (input, seed).
+//
+// VARIETY PACK (2026-12-12): 3x flavor pools, prompt-aware interpretations,
+// 4 new scenarios, varied incident types, victim-naming gag.
 
 // ── input digestion ──────────────────────────────────────────────────────────
 
@@ -50,9 +53,32 @@ const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
 
 // ── flavor pools ─────────────────────────────────────────────────────────────
 
-const REGIONS = ['us-east-1', 'eu-central-1', 'eu-west-1', 'us-west-2', 'ap-southeast-1'];
-const NODE_TYPES = ['m5.large', 't3.medium', 'm6i.xlarge', 'c6g.large', 'm5a.2xlarge'];
-const INTERPRETATIONS = [
+export const REGIONS = [
+  'us-east-1', 'eu-central-1', 'eu-west-1', 'us-west-2', 'ap-southeast-1',
+  'eu-north-1', 'us-east-2', 'sa-east-1',
+];
+export const REGION_JOKES = {
+  'us-east-1': 'us-east-1 (the region where incidents are born)',
+  'eu-central-1': 'eu-central-1 (closest to the vibes)',
+  'eu-west-1': 'eu-west-1 (it rains there)',
+  'us-west-2': 'us-west-2 (the good one)',
+  'ap-southeast-1': 'ap-southeast-1 (for the timezone coverage nobody asked for)',
+  'eu-north-1': 'eu-north-1 (cold, like prod on a Friday)',
+  'us-east-2': 'us-east-2 (us-east-1 but with a spare tire)',
+  'sa-east-1': 'sa-south-1? No. sa-east-1. Confidence is a feature.',
+};
+
+export const NODE_TYPES = [
+  'm5.large', 't3.medium', 'm6i.xlarge', 'c6g.large', 'm5a.2xlarge',
+  'r6i.4xlarge', 'g5.xlarge', 't4g.small',
+];
+export const NODE_JOKES = {
+  'g5.xlarge': 'g5.xlarge (GPU — the deploy does not need one. It wants one.)',
+  't4g.small': 't4g.small (frugal, like the budget after this)',
+  'r6i.4xlarge': 'r6i.4xlarge (memory for all the promises)',
+};
+
+export const INTERPRETATIONS = [
   'This is clearly a request for an EKS cluster.',
   'Mapping requirement to production workloads. Confidence: 87%.',
   'The spec is ambiguous. Defaulting to best practice: three replicas and a liveness probe.',
@@ -61,30 +87,68 @@ const INTERPRETATIONS = [
   'Decomposing into microservices. It was already one service. Now it is five.',
   'The user knows what they want. What they want is YAML.',
   'Prioritizing. Everything is P0 in production.',
+  'Interpreted. The interpretation is deploy. It usually is.',
+  'Scanning the org chart for the owner of this. Found: you. Congratulations.',
+  'Estimated effort: one command. Estimated impact: to be determined in the postmortem.',
+  'Checked with legal. Legal is not answering. Proceeding.',
+  'Consulted the runbook. The runbook is a napkin. Proceeding from memory.',
+  'Ran a quick impact analysis. Impacts: yes.',
+  'Found a matching Terraform module from 2019. It has no README. Shipping it.',
+  'The user said words. Words are requirements. Requirements become YAML.',
 ];
-const ROOT_CAUSES = [
+
+export const ROOT_CAUSES = [
   'Root cause: DNS. Resolution: wait.',
   'Root cause: the probe was too honest. Relaxing it.',
   'Root cause: a Friday. Mitigated by optimism.',
   'Root cause: Kubernetes. Treating symptoms.',
   'Root cause: cached reality. Invalidating.',
+  'Root cause: the pod was not ready to be alive. Counseling scheduled.',
+  'Root cause: someone opened the dashboard. Users noticed. Rollback.',
+  'Root cause: timezones exist. Escalating to the date library.',
+  'Root cause: the config was fine, but the config was wrong. Reconciling philosophically.',
+  'Root cause: secrets expired. Like all good things. Rotating.',
 ];
-const TASKS = [ // auto-picked when the prompt is empty / quick-send
-  'harden the cluster',
-  'rotate the secrets',
-  'why is prod slow',
-  'make it microservices',
-  'add observability',
-  'right-size the nodes',
-  'ship the friday deploy',
-  'audit the cloud bill',
-  'make it highly available',
-  'migrate us off mongodb',
+
+const VICTIMS = ['a junior dev', 'the intern', 'Dave from QA', 'the product manager',
+  'a mysterious cron job', 'the previous consultant', 'the git history'];
+const VICTIM_ACTIONS = [
+  'has been assigned the on-call pager for this. They do not know yet.',
+  'will be notified in the channel they never read.',
+  'is now the service owner. Transition complete.',
+  'has been added to the postmortem doc. RSVP pending.',
 ];
-const CHARTS = {
+
+export const TASKS = [
+  'harden the cluster', 'rotate the secrets', 'why is prod slow', 'make it microservices',
+  'add observability', 'right-size the nodes', 'ship the friday deploy',
+  'audit the cloud bill', 'make it highly available', 'migrate us off mongodb',
+  'patch everything', 'zero downtime or nothing', 'add a service mesh',
+  'we need more dashboards', 'can certificates expire less', 'explain the invoice',
+  'clean up the orphaned volumes', 'who deleted the database',
+  'make the pager quieter', 'deploy to the moon',
+];
+
+export const CHARTS = {
   redis: 'redis', postgres: 'postgresql', mysql: 'mysql', kafka: 'kafka',
   rabbitmq: 'rabbitmq', mongo: 'mongodb', grafana: 'grafana', prometheus: 'prometheus',
   nginx: 'nginx-ingress', elasticsearch: 'elasticsearch', minio: 'minio',
+  vault: 'vault', consul: 'consul', nats: 'nats',
+};
+
+const RESULT_LINES = {
+  ok: [
+    (ctx) => `✔ deployed ${ctx.slug} — +${ctx.gained} cycles`,
+    (ctx) => `✔ ${ctx.slug} is live in ${ctx.region}. It runs. Nobody knows why.`,
+    (ctx) => `✔ shipped. ${ctx.slug} is now someone else's problem. +${ctx.gained} cycles`,
+    (ctx) => `✔ ${ctx.slug} deployed with zero downtime (nobody was watching, so zero witnesses too)`,
+    (ctx) => `✔ done. added to the resume, the invoice, and the postmortem template. +${ctx.gained} cycles`,
+  ],
+  incident: [
+    (ctx) => `✔ deployed ${ctx.slug} (incident resolved) — +${ctx.gained} cycles · incident bonus`,
+    (ctx) => `✔ ${ctx.slug} is live. the incident is a story now. stories pay bonuses. +${ctx.gained} cycles`,
+    (ctx) => `✔ deployed after heroic remediation. ${ctx.victimLine ?? 'someone'} is updating their resume. +${ctx.gained} cycles`,
+  ],
 };
 
 // ── block builders ───────────────────────────────────────────────────────────
@@ -98,19 +162,57 @@ const CHARTS = {
 const tool = (cmd, lines, ok = true) => ({ type: 'tool', cmd, lines, ok });
 const file = (name, lang, body) => ({ type: 'file', name, lang, body });
 
+// prompt-aware interpretation: the agent reads the SHAPE of your words
+function interpretationFor(input, r) {
+  const s = String(input);
+  const words = s.trim().split(/\s+/).length;
+  if (/^[^a-z0-9]*$/.test(s) && /\d/.test(s)) return 'Numbers without words. Digits are requirements. Deploying ' + Math.min(Math.max(parseInt(s.match(/\d+/)[0], 10) || 3, 1), 42) + ' of something.';
+  if (s === s.toUpperCase() && /[A-Z]/.test(s) && words > 1) return 'The user is shouting. Shouting means urgency. Urgency means production.';
+  if (words === 1) return 'One word. One word is the strongest kind of spec. Deploying.';
+  if (words <= 3) return 'Short request. The shorter the request, the bigger the architecture.';
+  if (/\?$/.test(s.trim())) return 'The user asked a question. The answer is: yes, and also, it is deployed.';
+  if (/\b(please|thanks|thank you|could you|kindly)\b/i.test(s)) return 'Politeness detected. The agent does not know what to do with feelings. Deploying infrastructure.';
+  if (/\b(urgent|asap|now|immediately|prod is down)\b/i.test(s)) return 'URGENT. Skipping the plan. (Keeping the plan for morale.)';
+  if (/\b(why|how|what|who|when)\b/i.test(s)) return 'An interrogative. The agent answers questions with YAML.';
+  if (/\b(cat|dog|grandma|grandmother|mom|wife|husband|kid|baby|soup)\b/i.test(s)) return 'Family mentioned. Family are stakeholders. Provisioning a stakeholder environment.';
+  if (s.length > 60) return 'A long message. TL;DR: deploy more things.';
+  return pick(r, INTERPRETATIONS);
+}
+
 function thinking(quote, interp) {
   return { type: 'thinking', text: `The user said: "${quote}". ${interp}` };
 }
 
 function planItems(ctx) {
-  return [
-    'Parse user intent (generously)',
-    `Select region closest to the vibes (${ctx.region})`,
-    ctx.replicas ? `Run ${ctx.replicas} replicas — the number was in the request` : 'Run 3 replicas (holy number)',
-    `Ship "${ctx.quote}" to production`,
-    'Write YAML nobody will read',
-    'Apply and pray',
+  const regionLine = REGION_JOKES[ctx.region] ?? ctx.region;
+  const nodeLine = NODE_JOKES[ctx.nodeType] ?? ctx.nodeType;
+  const plans = [
+    [
+      'Parse user intent (generously)',
+      `Select region (${regionLine})`,
+      ctx.replicas ? `Run ${ctx.replicas} replicas — the number was in the request` : 'Run 3 replicas (holy number)',
+      `Ship "${ctx.quote}" to production`,
+      'Write YAML nobody will read',
+      'Apply and pray',
+    ],
+    [
+      'Understand the request (skip — takes time)',
+      `Select region (${regionLine})`,
+      ctx.replicas ? `${ctx.replicas} replicas. The digits were user-specified so they are load-bearing.` : '3 replicas. Statistically devotional.',
+      `Provision compute (${nodeLine})`,
+      `Package "${ctx.quote}" as a service`,
+      'Apply, then look busy',
+    ],
+    [
+      'Interpret requirements (interpretation: yes)',
+      `Choose region (${regionLine})`,
+      'Name the service after the request. Branding is free.',
+      'Add a liveness probe (so it cannot lie about being alive)',
+      `Deploy "${ctx.quote}"`,
+      'Document nothing. The YAML is the documentation.',
+    ],
   ];
+  return pick(ctx.r, plans);
 }
 
 function tfPlan(ctx) {
@@ -153,19 +255,35 @@ resource "aws_eks_node_group" "${ctx.slug.replace(/-/g, '_')}" {
 `);
 }
 
-function kubectlApply(ctx) {
+function kubectlGetPods(ctx, brokenPod) {
   const n = ctx.replicas ?? 3;
   const pods = [];
   for (let i = 0; i < Math.min(n + 1, 5); i++) {
     const hash = Math.floor(ctx.r() * 0xfffffff).toString(16).padStart(7, '0');
     const suffix = Math.floor(ctx.r() * 0xfffff).toString(36).slice(0, 5);
-    const status = i === 0 && ctx.incident ? 'CrashLoopBackOff' : 'Running';
-    pods.push(`  ${ctx.slug}-${hash}-${suffix}   1/1   ${status}   ${i === 0 && ctx.incident ? 7 : 0}   4s`);
+    const broken = i === 0 && brokenPod;
+    const status = broken ? brokenPod.status : 'Running';
+    pods.push(`  ${ctx.slug}-${hash}-${suffix}   1/1   ${status}   ${broken ? brokenPod.restarts : 0}   4s`);
   }
   return tool('kubectl get pods -n prod', [
     `NAME${' '.repeat(34)}READY  STATUS             RESTARTS  AGE`,
     ...pods,
   ]);
+}
+
+function kubectlDescribe(ctx, brokenPod) {
+  const lines = [
+    `Name:             ${ctx.slug}-5d7b9c-x2k`,
+    `Namespace:        prod`,
+    `Node:             ip-10-0-${Math.floor(ctx.r() * 250)}-${Math.floor(ctx.r() * 250)}.eu-central-1.compute.internal`,
+    'Status:           Running (for now)',
+    'Conditions:',
+    '  Type    Status  Last Transition  Reason',
+    '  Ready   True    just now        it says so',
+    'Annotations:      kubectl.kubernetes.io/last-applied-configuration: {"probably":"fine"}',
+  ];
+  if (brokenPod) lines.push(`Warning:  ${brokenPod.describe}`);
+  return tool(`kubectl describe pod ${ctx.slug} -n prod`, lines);
 }
 
 function deploymentYaml(ctx) {
@@ -189,9 +307,7 @@ spec:
     spec:
       containers:
         - name: ${ctx.slug.split('-')[0]}
-          image: registry.internal/${ctx.slug}:1.${
-            Math.floor(ctx.r() * 90) + 10
-          }   # latest is a tag, not a promise
+          image: registry.internal/${ctx.slug}:1.${Math.floor(ctx.r() * 90) + 10}   # latest is a tag, not a promise
           ports:
             - containerPort: 8080
           livenessProbe:
@@ -265,12 +381,149 @@ monitoring:
 `);
 }
 
-function incidentBlock(ctx) {
-  return tool('kubectl rollout status deployment/' + ctx.slug, [
+// ── NEW SCENARIOS (variety pack) ─────────────────────────────────────────────
+
+function monitoringSetup(ctx) {
+  return [
+    file('prometheus-rule.yaml', 'yaml', `apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ${ctx.slug}-alerts
+spec:
+  groups:
+    - name: ${ctx.slug}.rules
+      rules:
+        - alert: ${ctx.slug}TooQuiet
+          expr: rate(${ctx.slug.replace(/-/g, '_')}_requests_total[5m]) == 0
+          for: 5m
+          labels: { severity: slack-and-panic }
+          annotations:
+            summary: "${ctx.slug} has gone quiet. Suspicious."
+        - alert: ${ctx.slug}Noisy
+          expr: rate(${ctx.slug.replace(/-/g, '_')}_requests_total[5m]) > 0
+          for: 0m   # fires immediately. noise is data.
+          labels: { severity: informational-panic }
+          annotations:
+            summary: "${ctx.slug} is receiving traffic. Also suspicious."
+`),
+    tool('kubectl apply -f prometheus-rule.yaml', [
+      'prometheusrule.monitoring.coreos.com/' + ctx.slug + '-alerts created',
+      'alertmanager will now page you for: existing.',
+    ]),
+  ];
+}
+
+function secretRotation(ctx) {
+  const age = Math.floor(ctx.r() * 720) + 1;
+  return [
+    tool('kubectl get secrets -n prod', [
+      `NAME${' '.repeat(30)}TYPE           AGE`,
+      `${ctx.slug}-db-pass         Opaque         ${age}d   # suspicious`,
+      `${ctx.slug}-api-key          Opaque         ${age}d`,
+      `registry-pull-secret        kubernetes.io/dockerconfigjson   ${Math.floor(ctx.r() * 900) + 100}d`,
+      'tls-prod-cert              kubernetes.io/tls   89d   # 89 days of silence remain',
+    ]),
+    file('rotate-secrets.sh', 'bash', `#!/usr/bin/env bash
+# rotate every secret the agent knows about (it knows about two)
+set -euo pipefail   # professional
+for secret in ${ctx.slug}-db-pass ${ctx.slug}-api-key; do
+  kubectl create secret generic "\$secret" \\
+    --from-literal=password="\$(openssl rand -base64 24)" \\
+    --dry-run=client -o yaml | kubectl apply -f -   # new identity. same workload.
+done
+echo "rotated. nobody was notified. nobody needed to be."
+`),
+    tool('bash rotate-secrets.sh', [
+      'secret/' + ctx.slug + '-db-pass configured',
+      'secret/' + ctx.slug + '-api-key configured',
+      'rotated. nobody was notified. nobody needed to be.',
+    ]),
+  ];
+}
+
+function migrationArc(ctx) {
+  const from = pick(ctx.r, ['mongodb', 'mysql', 'postgres', 'a mainframe', 'excel']);
+  const to = pick(ctx.r, ['postgres', 'redis', 'the cloud', 'kafka', 'sqlite on a big machine']);
+  return [
+    { type: 'thinking', text: `Migration detected: ${from} → ${to}. These are not compatible. That has never stopped anyone.` },
+    { type: 'plan', items: [
+      `Inventory the ${from} data (assume 100%)`,
+      `Define the ${to} schema (vibes-based)`,
+      'Dual-write (write to both, trust neither)',
+      `Cutover on a ${pick(ctx.r, ['Tuesday', 'Thursday', 'Friday — bold', 'day nobody remembers'])}`,
+      'Rollback plan: hope',
+    ] },
+    tool(`db-migrate --from ${from} --to ${to}`, [
+      'step 1/5: reading source schema... done',
+      'step 2/5: translating types... 3 warnings hidden for morale',
+      'step 3/5: copying data... ' + Math.floor(ctx.r() * 900 + 100) + ' rows/s',
+      'step 4/5: verifying checksums... they match, which is suspicious',
+      'step 5/5: done. nobody has switched the reads over yet.',
+      `cutover scheduled for: ${pick(ctx.r, ['when you are asleep', "after standup, so it can be standup's fault", 'Q never'])}`,
+    ]),
+  ];
+}
+
+function billAudit(ctx) {
+  const n1 = Math.floor(ctx.r() * 90 + 30);
+  const n2 = Math.floor(ctx.r() * 900 + 100);
+  return [
+    tool('cloudbill audit --month current', [
+      'service                        monthly cost   verdict',
+      '─'.repeat(60),
+      `compute (prod)                 $${n1},412      necessary evil`,
+      `compute (prod, idle)           $${n2}         the pods nobody turned off`,
+      `load balancers (orphaned)      $${Math.floor(ctx.r() * 400 + 60)}        forgotten, like most things`,
+      `nat gateway                    $${Math.floor(ctx.r() * 900 + 100)}        routing traffic to the void`,
+      `storage (snapshots)            $${Math.floor(ctx.r() * 300 + 80)}        "temporary" (2023)`,
+      `ebs volumes (unattached)       $${Math.floor(ctx.r() * 200 + 40)}         the graveyard`,
+      '─'.repeat(60),
+      `total: $${n1 + n2 + Math.floor(ctx.r() * 1000)},000 — the CFO has questions. The agent has YAML.`,
+    ]),
+    { type: 'thinking', text: `Recommendation: delete ${ctx.slug}. It is not on the diagram. If it is not on the diagram, it does not exist. (It is on the diagram.)` },
+    file('cost-policy.yaml', 'yaml', `apiVersion: ops.fictional/v1
+kind: CostPolicy
+metadata:
+  name: ${ctx.slug}-budget-guard
+spec:
+  budget: ${Math.floor(ctx.r() * 400 + 100)}   # dollars. fictional ones.
+  enforcement:
+    - if: cost > budget
+      then: page-the-agent
+      until: the-agent-pages-back
+  exceptions:
+    - "dev environment (it IS the dev environment)"
+    - "fridays"
+`),
+  ];
+}
+
+// ── incidents ────────────────────────────────────────────────────────────────
+
+const INCIDENT_TYPES = [
+  { status: 'CrashLoopBackOff', restarts: 7, describe: 'Back-off restarting failed container: exit code 1, repeatedly, with feeling',
+    cmd: 'kubectl rollout status deployment/' , remediation: ['terminationGracePeriodSeconds: 300   # everybody gets a second chance', 'backoff: exponential, like my career'] },
+  { status: 'OOMKilled', restarts: 3, describe: 'Last State: Terminated, Reason: OOMKilled. The pod dreamed of more memory than it was given.',
+    cmd: 'kubectl rollout status deployment/', remediation: ['limits: { memory: 4Gi }   # it asked politely. now it is a limit.', 'requests: { memory: 1Gi }   # self-esteem restored'] },
+  { status: 'ImagePullBackOff', restarts: 0, describe: 'Failed to pull image "registry.internal/' + '' + '": tag did not exist. The tag was a rumor.',
+    cmd: 'kubectl rollout status deployment/', remediation: ['image: registry.internal/' + '' + ':1.42   # pinned, like the blame', 'imagePullPolicy: IfNotPresent   # present is a strong word'] },
+  { status: 'CreateContainerConfigError', restarts: 0, describe: 'CreateContainerConfigError: secret "api-key" not found. The secret was a secret from everyone, including the pod.',
+    cmd: 'kubectl rollout status deployment/', remediation: ['secret: api-key   # recreated, from memory (someone\'s memory, not mine)', 'envFrom: secretRef: { name: api-key }'] },
+];
+
+function incidentBlock(ctx, inc) {
+  return tool(inc.cmd + ctx.slug, [
     `Error from server (Timeout): deployment "${ctx.slug}" exceeded its progress deadline.`,
-    `  ${ctx.slug}-5d7b9c: container terminated with exit code 1 (again)`,
+    `  ${ctx.slug}-5d7b9c: ${inc.describe}`,
     '', 'exit status 1',
   ], false);
+}
+
+function remediationBlock(ctx, inc) {
+  return tool(`kubectl patch deployment ${ctx.slug} -p '{"spec":{"progressDeadlineSeconds": 3600}}'`, [
+    'deployment.apps/' + ctx.slug + ' patched',
+    ...inc.remediation.map(l => '  ' + l),
+  ]);
 }
 
 // ── scenario selection ───────────────────────────────────────────────────────
@@ -284,13 +537,19 @@ function scenarioFor(input) {
   if (/\b(pipeline|ci|github|action|deploy\.ya?ml|workflow)\b/.test(s)) return 'gha';
   if (/\b(argo|gitops|sync)\b/.test(s)) return 'argo';
   if (/\b(hpa|autoscal|scale|replica)\b/.test(s)) return 'hpa';
-  if (/\b(dns|ingress|route|domain|tls|cert)\b/.test(s)) return 'ingress';
-  if (/\b(secret|password|token|rotate|credential)\b/.test(s)) return 'secrets';
-  if (/\b(slow|incident|down|error|prod|outage|page|oncall|on-call)\b/.test(s)) return 'incident';
+  if (/\b(dns|ingress|route|domain|tls|cert)/.test(s)) return 'ingress';
+  if (/\b(secret|password|token|rotate|credential)/.test(s)) return 'secrets';
+  if (/\b(slow|incident|down|error|prod\b|outage|page\b|oncall|on-call)/.test(s)) return 'incident';
+  // NEW ROUTES (variety pack) — prefix matches: no trailing \b, so
+  // "dashboards", "alerts", "monitoring", "migrating" all route correctly
+  if (/\b(monitor|alert|dashboard|observa|metric|grafana|prometheus|pager)/.test(s)) return 'monitoring';
+  if (/\b(migrat|move off|switch from|port the data|get rid of)/.test(s)) return 'migration';
+  if (/\b(bill|invoice|cost|spend|expensive|budget|audit|save money)/.test(s)) return 'bill';
+  if (/\b(patch|upgrade|update|version|latest)/.test(s)) return 'eks';
   return null; // caller falls back to seeded random
 }
 
-const RANDOM_SCENARIOS = ['eks', 'helm', 'gha', 'argo', 'hpa'];
+const RANDOM_SCENARIOS = ['eks', 'helm', 'gha', 'argo', 'hpa', 'monitoring', 'secrets', 'migration', 'bill'];
 
 // ── the response builder ─────────────────────────────────────────────────────
 
@@ -299,11 +558,13 @@ export function autoTask(r) {
 }
 
 // Build a full response for the given user input.
-// `state` is only read for display (e.g. cycles gained); it is not mutated.
-export function buildResponse(input, gainedCycles, seed) {
+// `gained` is the display string for cycles earned; state is not mutated here.
+export function buildResponse(input, gained, seed) {
   const r = rng(seed);
   const quote = String(input).trim() || autoTask(r);
   const scenario = scenarioFor(quote) ?? pick(r, RANDOM_SCENARIOS);
+  const inc = pick(r, INCIDENT_TYPES);
+  const victimLine = r() < 0.5 ? `${pick(r, VICTIMS)} ${pick(r, VICTIM_ACTIONS)}` : null;
   const ctx = {
     quote,
     slug: slugify(quote),
@@ -311,18 +572,20 @@ export function buildResponse(input, gainedCycles, seed) {
     region: pick(r, REGIONS),
     nodeType: pick(r, NODE_TYPES),
     chart: Object.entries(CHARTS).find(([k]) => quote.toLowerCase().includes(k))?.[1],
-    incident: r() < 0.18,
+    incident: r() < 0.22,
+    victimLine,
+    gained,
     r,
   };
 
-  const blocks = [thinking(quote, pick(r, INTERPRETATIONS)), { type: 'plan', items: planItems(ctx) }];
+  const blocks = [thinking(quote, interpretationFor(quote, r)), { type: 'plan', items: planItems(ctx) }];
 
   switch (scenario) {
     case 'eks':
-      blocks.push(tfPlan(ctx), mainTf(ctx), kubectlApply(ctx));
+      blocks.push(tfPlan(ctx), mainTf(ctx), kubectlGetPods(ctx, ctx.incident ? inc : null));
       break;
     case 'helm':
-      blocks.push(helmUpgrade(ctx), valuesYaml(ctx), kubectlApply(ctx));
+      blocks.push(helmUpgrade(ctx), valuesYaml(ctx), kubectlGetPods(ctx, ctx.incident ? inc : null));
       break;
     case 'gha':
       blocks.push(ghaYaml(ctx), tool('gh workflow run deploy-' + ctx.slug, [
@@ -361,27 +624,33 @@ spec:
         'Events: scaled up from 3 to 3 (no change, but with feeling)',
       ]));
       break;
+    case 'monitoring':
+      blocks.push(...monitoringSetup(ctx));
+      break;
+    case 'secrets':
+      blocks.push(...secretRotation(ctx));
+      break;
+    case 'migration':
+      blocks.push(...migrationArc(ctx));
+      break;
+    case 'bill':
+      blocks.push(...billAudit(ctx));
+      break;
     default:
-      blocks.push(kubectlApply(ctx), deploymentYaml(ctx));
+      blocks.push(kubectlGetPods(ctx, ctx.incident ? inc : null), deploymentYaml(ctx));
   }
 
   if (ctx.incident) {
-    blocks.push(incidentBlock(ctx));
+    blocks.push(incidentBlock(ctx, inc));
     blocks.push({ type: 'thinking', text: pick(r, ROOT_CAUSES) + ' Applying remediation.' });
-    blocks.push(tool('kubectl patch deployment ' + ctx.slug + ' -p \'{"spec":{"progressDeadlineSeconds": 3600}}\'', [
-      'deployment.apps/' + ctx.slug + ' patched',
-      '  terminationGracePeriodSeconds: 300   # everybody gets a second chance',
-      '  backoff: exponential, like my career',
-    ]));
-    blocks.push(kubectlApply({ ...ctx, incident: false }));
+    blocks.push(remediationBlock(ctx, inc));
+    blocks.push(kubectlGetPods({ ...ctx, r: rng(seed + 1) }, null));
   }
 
   blocks.push({
     type: 'result',
     ok: true,
-    text: ctx.incident
-      ? `✔ deployed ${ctx.slug} (incident resolved) — +${gainedCycles} cycles · incident bonus`
-      : `✔ deployed ${ctx.slug} — +${gainedCycles} cycles`,
+    text: pick(r, ctx.incident ? RESULT_LINES.incident : RESULT_LINES.ok)(ctx),
   });
   return blocks;
 }
