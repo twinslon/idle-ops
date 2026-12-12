@@ -654,3 +654,28 @@ spec:
   });
   return blocks;
 }
+
+// ── agent-initiated deploys (agentic automation) ─────────────────────────────
+
+export const AUTOTASKS = [
+  'right-size the nodes', 'proactive chaos engineering', 'pay technical debt with more technical debt',
+  'ship the refactor nobody asked for', 'rotate the secrets (cardio)', 'scale up to feel something',
+  'update the dashboards to look busy', 'delete unused code (guessing)', 'rename master to main, again',
+  'add a service mesh to the service mesh', 'open 3 tickets, close 1, feel productive',
+  'audit the audit', 'document the documentation', 'load-test the coffee machine',
+  'review own pull requests', 'downgrade to enterprise edition of the free plan',
+];
+
+// Compact initiative arc — one small block pair, not a full deploy arc,
+// so a 30s auto-deploy never floods the console.
+export function buildAutoResponse(seed, gained) {
+  const r = rng(seed);
+  const task = pick(r, AUTOTASKS);
+  return [
+    { type: 'tool', cmd: 'ops-agent ▸ initiative', lines: [
+      `decided task: "${task}"`,
+      'no human was consulted. none was needed.',
+    ], ok: true },
+    { type: 'result', ok: true, text: `✔ auto-deployed ${slugify(task)} — agent initiative · +${gained} cycles` },
+  ];
+}

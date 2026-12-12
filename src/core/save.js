@@ -28,6 +28,9 @@ export function deserialize(json) {
   }
   state.owned ??= {};
   state.upgrades ??= {};
+  // retention-pack fields default in — v2 saves predate them, no version bump:
+  state.certs ??= {};
+  state.autoPrompts ??= 0;
   return state;
 }
 

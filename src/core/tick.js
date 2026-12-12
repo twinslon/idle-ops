@@ -1,4 +1,4 @@
-import { GENERATORS, UPGRADES, insightMultiplier } from './state.js';
+import { GENERATORS, UPGRADES, insightMultiplier, certMultiplier } from './state.js';
 
 // Multiplier applied to a generator's output: purchased gen upgrades × insight.
 export function genMultiplier(state, genId) {
@@ -14,7 +14,7 @@ export function incomePerSecond(state) {
   for (const gen of GENERATORS) {
     sum += gen.baseRate * (state.owned[gen.id] ?? 0) * genMultiplier(state, gen.id);
   }
-  return sum;
+  return sum * certMultiplier(state);
 }
 
 // Value of one manual compile: (base + adds) × mults × insight + % of income/s.
@@ -28,7 +28,7 @@ export function clickValue(state) {
     else if (u.kind === 'click_mult') mult *= u.value;
     else if (u.kind === 'click_pct') pct += u.value;
   }
-  v = v * mult * insightMultiplier(state.insight);
+  v = v * mult * insightMultiplier(state.insight) * certMultiplier(state);
   if (pct > 0) v += incomePerSecond(state) * pct;
   return v;
 }
@@ -51,4 +51,13 @@ export function manualClick(state) {
   earn(state, clickValue(state));
   state.clicks += 1;
   return state;
+}
+
+// Agent-initiated prompt: same income as a manual prompt, tracked separately.
+// Returns the amount earned.
+export function autoPrompt(state) {
+  const gained = clickValue(state);
+  earn(state, gained);
+  state.autoPrompts += 1;
+  return gained;
 }

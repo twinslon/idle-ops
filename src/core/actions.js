@@ -1,6 +1,6 @@
 import {
-  GENERATORS, UPGRADES,
-  OFFLINE_RATE, OFFLINE_CAP_MS,
+  GENERATORS, UPGRADES, AUTOMATION_UPGRADES,
+  offlineRateFor, offlineCapFor,
   REBOOT_MIN_RUN_EARNED, insightFromRun,
 } from './state.js';
 import { bulkCost, maxAffordable } from './cost.js';
@@ -29,7 +29,8 @@ export function buyGenerator(state, id, count = 1) {
 }
 
 export function buyUpgrade(state, upgradeId) {
-  const u = UPGRADES.find((x) => x.id === upgradeId);
+  const u = UPGRADES.find((x) => x.id === upgradeId)
+    ?? AUTOMATION_UPGRADES.find((x) => x.id === upgradeId);
   if (!u) throw new Error(`unknown upgrade: ${upgradeId}`);
   if (state.upgrades[u.id]) return false;
   if (state.cycles < u.cost) return false;
@@ -41,8 +42,8 @@ export function buyUpgrade(state, upgradeId) {
 // Offline earnings. Pure: elapsed time is passed in by the UI (Date.now is
 // injected, never read here). Returns the award details for display.
 export function applyOffline(state, elapsedMs) {
-  const capped = Math.min(Math.max(elapsedMs, 0), OFFLINE_CAP_MS);
-  const gain = incomePerSecond(state) * (capped / 1000) * OFFLINE_RATE;
+  const capped = Math.min(Math.max(elapsedMs, 0), offlineCapFor(state));
+  const gain = incomePerSecond(state) * (capped / 1000) * offlineRateFor(state);
   if (gain > 0) {
     state.cycles += gain;
     state.totalEarned += gain;
