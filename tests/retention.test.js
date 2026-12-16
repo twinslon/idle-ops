@@ -5,6 +5,7 @@ import {
   createInitialState, CERTS, CERT_BONUS, certMet, awardCerts, certMultiplier,
   AUTOMATION_BASE_INTERVAL_S, AUTOMATION_UPGRADES, autoIntervalS,
   offlineRateFor, offlineCapFor, OFFLINE_RATE, OFFLINE_CAP_MS,
+  insightMultiplier, GENERATORS,
 } from '../src/core/state.js';
 import { advance, incomePerSecond, clickValue, autoPrompt, manualClick } from '../src/core/tick.js';
 import { applyOffline, reboot, buyUpgrade } from '../src/core/actions.js';
@@ -183,4 +184,44 @@ test('auto arcs: compact, seeded, safe', () => {
   assert.ok(!json.includes('<script'));
   // task pool has variety
   assert.ok(AUTOTASKS.length >= 12);
+});
+
+// ── pacing patch (2026-12-16) ───────────────────────────────────────────────
+
+test('pacing: tiered insight multiplier — flat early, flattened late', () => {
+  assert.ok(Math.abs(insightMultiplier(0) - 1) < 1e-12);
+  assert.ok(Math.abs(insightMultiplier(4) - 1.2) < 1e-12);        // early unchanged
+  assert.ok(Math.abs(insightMultiplier(100) - 6) < 1e-12);        // tier boundary 1
+  assert.ok(Math.abs(insightMultiplier(101) - 6.02) < 1e-12);
+  assert.ok(Math.abs(insightMultiplier(1000) - 24) < 1e-12);      // tier boundary 2
+  assert.ok(Math.abs(insightMultiplier(1001) - 24.005) < 1e-12);
+  // the playtest save: 97,624 tokens → ≈ ×507 (was ×4,882 under flat 5%)
+  assert.ok(Math.abs(insightMultiplier(97624) - (24 + 0.005 * 96624)) < 1e-9);
+  assert.ok(insightMultiplier(97624) < 600);
+  // monotonic across the piecewise seams
+  for (let t = 98; t <= 103; t++) assert.ok(insightMultiplier(t + 1) > insightMultiplier(t));
+  for (let t = 998; t <= 1003; t++) assert.ok(insightMultiplier(t + 1) > insightMultiplier(t));
+});
+
+test('pacing: late generator tiers exist with improving economy', () => {
+  const orbital = GENERATORS.find((g) => g.id === 'orbital');
+  const solar = GENERATORS.find((g) => g.id === 'solar');
+  const fleet = GENERATORS.find((g) => g.id === 'fleet');
+  assert.ok(orbital && solar);
+  assert.equal(orbital.baseCost, 50_000_000);
+  assert.equal(solar.baseCost, 2_000_000_000);
+  // cost-per-rate keeps improving per tier (the series' upgrade feel)
+  assert.ok(fleet.baseCost / fleet.baseRate < orbital.baseCost / orbital.baseRate);
+  assert.ok(orbital.baseCost / orbital.baseRate < solar.baseCost / solar.baseRate);
+  // reveals are strictly increasing down the list
+  const reveals = GENERATORS.map((g) => g.revealAt);
+  assert.deepEqual(reveals, [...reveals].sort((a, b) => a - b));
+});
+
+test('pacing: late certification tiers present', () => {
+  const ids = CERTS.map((c) => c.id);
+  for (const id of ['life10b', 'life1t', 'retrain25', 'retrain50', 'orbital25', 'solar25', 'fleet100']) {
+    assert.ok(ids.includes(id), `missing cert ${id}`);
+  }
+  assert.equal(CERTS.length, 33);
 });

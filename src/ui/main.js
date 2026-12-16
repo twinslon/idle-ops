@@ -383,6 +383,18 @@ consoleView.system([
   ], ok: true },
 ]);
 
+// in-fiction patch note for returning players hit by the token rebalance
+if (state.insight > 1000) {
+  consoleView.system([
+    { type: 'thinking', text: 'Weights rebalanced overnight. Diminishing yields beyond 1,000 tokens. The spiral is closed.' },
+    { type: 'tool', cmd: 'opsctl changelog', lines: [
+      `training tokens held: ${formatNumber(state.insight)}`,
+      `fleet multiplier: now ×${insightMultiplier(state.insight).toFixed(1)} (was ×${(1 + 0.05 * state.insight).toFixed(1)})`,
+      'the fleet remembers what it earned. it will earn it again, slower.',
+    ], ok: true },
+  ]);
+}
+
 refreshLists();
 render();
 requestAnimationFrame(frame);

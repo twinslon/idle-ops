@@ -8,12 +8,14 @@
 // ── Balance table ────────────────────────────────────────────────────────────
 // revealAt = lifetime cycles earned needed to see the generator (teaser at half).
 export const GENERATORS = [
-  { id: 'script',  name: 'Container',     baseCost: 15,      baseRate: 0.1,   revealAt: 0 },
-  { id: 'cron',    name: 'Cron Job',      baseCost: 100,     baseRate: 1,     revealAt: 60 },
-  { id: 'worker',  name: 'Worker Node',   baseCost: 1100,    baseRate: 8,     revealAt: 600 },
-  { id: 'cluster', name: 'Node Group',    baseCost: 12000,   baseRate: 47,    revealAt: 6000 },
-  { id: 'dc',      name: 'Cluster',       baseCost: 130000,  baseRate: 260,   revealAt: 60000 },
-  { id: 'fleet',   name: 'Region Fleet',  baseCost: 1400000, baseRate: 1400, revealAt: 600000 },
+  { id: 'script',  name: 'Container',     baseCost: 15,        baseRate: 0.1,   revealAt: 0 },
+  { id: 'cron',    name: 'Cron Job',      baseCost: 100,       baseRate: 1,     revealAt: 60 },
+  { id: 'worker',  name: 'Worker Node',   baseCost: 1100,      baseRate: 8,     revealAt: 600 },
+  { id: 'cluster', name: 'Node Group',    baseCost: 12000,     baseRate: 47,    revealAt: 6000 },
+  { id: 'dc',      name: 'Cluster',       baseCost: 130000,    baseRate: 260,   revealAt: 60000 },
+  { id: 'fleet',   name: 'Region Fleet',  baseCost: 1400000,   baseRate: 1400,  revealAt: 600000 },
+  { id: 'orbital', name: 'Orbital Fleet', baseCost: 50000000,  baseRate: 12000, revealAt: 20000000 },
+  { id: 'solar',   name: 'Solar Uplink',  baseCost: 2000000000, baseRate: 90000, revealAt: 800000000 },
 ];
 
 export const UPGRADES = [
@@ -79,15 +81,22 @@ export const CERTS = [
   { id: 'dc25',      name: 'Control Plane Pilot',         desc: 'own 25 Clusters',            kind: 'owned', target: 'dc',      at: 25 },
   { id: 'dc50',      name: 'Region Rambler',              desc: 'own 50 Clusters',            kind: 'owned', target: 'dc',      at: 50 },
   { id: 'fleet25',   name: 'Planetary-Scale Operator',    desc: 'own 25 Region Fleets',       kind: 'owned', target: 'fleet',   at: 25 },
+  { id: 'fleet100',  name: 'Galactic Overlord',           desc: 'own 100 Region Fleets',      kind: 'owned', target: 'fleet',   at: 100 },
+  { id: 'orbital25', name: 'Low Earth Orbit Technician',  desc: 'own 25 Orbital Fleets',      kind: 'owned', target: 'orbital', at: 25 },
+  { id: 'solar25',   name: 'Dyson Sphere Salesperson',    desc: 'own 25 Solar Uplinks',       kind: 'owned', target: 'solar',   at: 25 },
   { id: 'life100k',  name: 'Six Figures (of YAML)',        desc: '100K lifetime cycles',       kind: 'lifetime', at: 100000 },
   { id: 'life1m',    name: 'Cycle Hoarder',               desc: '1M lifetime cycles',         kind: 'lifetime', at: 1000000 },
   { id: 'life100m',  name: 'The CFO Has Questions',       desc: '100M lifetime cycles',       kind: 'lifetime', at: 100000000 },
+  { id: 'life10b',   name: 'Excel Has Left the Chat',     desc: '10B lifetime cycles',        kind: 'lifetime', at: 10000000000 },
+  { id: 'life1t',    name: 'The Numbers Have No Meaning', desc: '1T lifetime cycles',         kind: 'lifetime', at: 1000000000000 },
   { id: 'prompts100', name: 'Prompt Hundredaire',          desc: '100 prompts sent',          kind: 'prompts',  at: 100 },
   { id: 'prompts1k', name: 'Talks to Machines',           desc: '1K prompts sent',            kind: 'prompts',  at: 1000 },
   { id: 'prompts5k', name: "The Agent's Manager",         desc: '5K prompts sent',            kind: 'prompts',  at: 5000 },
   { id: 'retrain1',  name: 'Fresh Weights',               desc: '1 retrain',                  kind: 'retrains', at: 1 },
   { id: 'retrain5',  name: 'Continuous Learner',          desc: '5 retrains',                 kind: 'retrains', at: 5 },
   { id: 'retrain10', name: 'Eternal Intern',              desc: '10 retrains',                kind: 'retrains', at: 10 },
+  { id: 'retrain25', name: 'Literal Reincarnation',       desc: '25 retrains',                kind: 'retrains', at: 25 },
+  { id: 'retrain50', name: 'Certified Infinite Loop',     desc: '50 retrains',                kind: 'retrains', at: 50 },
   { id: 'auto1k',    name: 'Hands Off the Keyboard',      desc: '1K auto-deploys by the agent', kind: 'auto',    at: 1000 },
   { id: 'auto10k',   name: 'Delegation Maximalist',       desc: '10K auto-deploys',            kind: 'auto',    at: 10000 },
   { id: 'auto50k',   name: 'VP of Not Doing Things',      desc: '50K auto-deploys',            kind: 'auto',    at: 50000 },
@@ -129,7 +138,13 @@ export function insightFromRun(runEarned) {
   return Math.floor(Math.sqrt(runEarned / 5000));
 }
 export function insightMultiplier(insight) {
-  return 1 + 0.05 * insight; // +5% per training token
+  // Tiered yield (pacing patch, 2026-12-16): flat +5%/token let income and
+  // multiplier feed back into each other until retrain was the only button
+  // left. Early tokens are unchanged; the curve flattens at the top.
+  const t = Math.max(0, Math.floor(insight));
+  if (t <= 100) return 1 + 0.05 * t;         // ×2 at 20 tokens, ×6 at 100
+  if (t <= 1000) return 6 + 0.02 * (t - 100); // ×24 at 1,000
+  return 24 + 0.005 * (t - 1000);             // ×507 at 97,624 (the old ×4,882)
 }
 export function modelVersion(reboots) {
   return `ops-agent-v${(0.1 + 0.1 * reboots).toFixed(1)}`;
